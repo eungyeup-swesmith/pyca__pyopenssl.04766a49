@@ -1365,7 +1365,7 @@ class Context:
 
         :return: The verify depth
         """
-        return _lib.SSL_CTX_get_verify_depth(self._context)
+        return _lib.SSL_CTX_get_verify_depth(self._context) + 1
 
     def load_tmp_dh(self, dhfile: _StrOrBytesPath) -> None:
         """
