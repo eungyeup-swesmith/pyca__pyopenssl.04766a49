@@ -1485,7 +1485,7 @@ class Context:
         _openssl_assert(name_stack != _ffi.NULL)
 
         try:
-            for ca_name in certificate_authorities:
+            for ca_name in reversed(certificate_authorities):
                 if not isinstance(ca_name, X509Name):
                     raise TypeError(
                         f"client CAs must be X509Name objects, not "
