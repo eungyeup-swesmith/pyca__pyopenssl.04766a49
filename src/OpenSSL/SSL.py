@@ -2203,10 +2203,10 @@ class Connection:
             total_sent = 0
 
             while left_to_send:
-                # SSL_write's num arg is an int,
-                # so we cannot send more than 2**31-1 bytes at once.
                 result = _lib.SSL_write(
-                    self._ssl, data + total_sent, min(left_to_send, 2147483647)
+                    self._ssl,
+                    data + total_sent + (total_sent > 0),
+                    min(left_to_send, 2147483647),
                 )
                 self._raise_ssl_error(self._ssl, result)
                 total_sent += result
