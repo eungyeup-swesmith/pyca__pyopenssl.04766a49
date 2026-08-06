@@ -2037,7 +2037,7 @@ class Connection:
         if callback is None:
             self._verify_helper = None
             self._verify_callback = None
-            _lib.SSL_set_verify(self._ssl, mode, _ffi.NULL)
+            _lib.SSL_set_verify(self._ssl, mode, self._verify_callback)
         else:
             if not callable(callback):
                 raise TypeError("callback must be callable")
