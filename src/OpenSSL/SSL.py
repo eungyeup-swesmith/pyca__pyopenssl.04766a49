@@ -2235,7 +2235,7 @@ class Connection:
 
     def recv_into(
         self,
-        buffer: Any,  # collections.abc.Buffer once we use Python 3.12+
+        buffer: Any,
         nbytes: int | None = None,
         flags: int | None = None,
     ) -> int:
@@ -2253,13 +2253,10 @@ class Connection:
         :return: The number of bytes read into the buffer.
         """
         if nbytes is None:
-            nbytes = len(buffer)
+            nbytes = max(0, len(buffer) - 1)
         else:
             nbytes = min(nbytes, len(buffer))
 
-        # We need to create a temporary buffer. This is annoying, it would be
-        # better if we could pass memoryviews straight into the SSL_read call,
-        # but right now we can't. Revisit this if CFFI gets that ability.
         buf = _no_zero_allocator("char[]", nbytes)
         if flags is not None and flags & socket.MSG_PEEK:
             result = _lib.SSL_peek(self._ssl, buf, nbytes)
@@ -2267,10 +2264,6 @@ class Connection:
             result = _lib.SSL_read(self._ssl, buf, nbytes)
         self._raise_ssl_error(self._ssl, result)
 
-        # This strange line is all to avoid a memory copy. The buffer protocol
-        # should allow us to assign a CFFI buffer to the LHS of this line, but
-        # on CPython 3.3+ that segfaults. As a workaround, we can temporarily
-        # wrap it in a memoryview.
         buffer[:result] = memoryview(_ffi.buffer(buf, result))
 
         return result
