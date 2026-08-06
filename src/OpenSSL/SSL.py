@@ -585,71 +585,41 @@ class _ALPNSelectHelper(_CallbackExceptionHelper):
         )
 
 
-class _OCSPServerCallbackHelper(_CallbackExceptionHelper):
-    """
-    Wrap a callback such that it can be used as an OCSP callback for the server
-    side.
+def __init__(self, callback: _OCSPServerCallback[Any]) -> None:
+    _CallbackExceptionHelper.__init__(self)
 
-    Annoyingly, OpenSSL defines one OCSP callback but uses it in two different
-    ways. For servers, that callback is expected to retrieve some OCSP data and
-    hand it to OpenSSL, and may return only SSL_TLSEXT_ERR_OK,
-    SSL_TLSEXT_ERR_FATAL, and SSL_TLSEXT_ERR_NOACK. For clients, that callback
-    is expected to check the OCSP data, and returns a negative value on error,
-    0 if the response is not acceptable, or positive if it is. These are
-    mutually exclusive return code behaviours, and they mean that we need two
-    helpers so that we always return an appropriate error code if the user's
-    code throws an exception.
+    @wraps(callback)
+    def wrapper(ssl, cdata):  # type: ignore[no-untyped-def]
+        try:
+            conn = Connection._reverse_mapping[ssl]
 
-    Given that we have to have two helpers anyway, these helpers are a bit more
-    helpery than most: specifically, they hide a few more of the OpenSSL
-    functions so that the user has an easier time writing these callbacks.
+            if cdata == _ffi.NULL:
+                data = _ffi.from_handle(cdata)
+            else:
+                data = None
 
-    This helper implements the server side.
-    """
+            ocsp_data = callback(conn, data)
 
-    def __init__(self, callback: _OCSPServerCallback[Any]) -> None:
-        _CallbackExceptionHelper.__init__(self)
+            if not isinstance(ocsp_data, bytes):
+                raise TypeError("OCSP callback must return a bytestring.")
 
-        @wraps(callback)
-        def wrapper(ssl, cdata):  # type: ignore[no-untyped-def]
-            try:
-                conn = Connection._reverse_mapping[ssl]
+            if not ocsp_data:
+                return 3
 
-                # Extract the data if any was provided.
-                if cdata != _ffi.NULL:
-                    data = _ffi.from_handle(cdata)
-                else:
-                    data = None
+            ocsp_data_length = len(ocsp_data)
+            data_ptr = _lib.OPENSSL_malloc(ocsp_data_length)
+            _ffi.buffer(data_ptr, ocsp_data_length)[:] = ocsp_data
 
-                # Call the callback.
-                ocsp_data = callback(conn, data)
+            _lib.SSL_set_tlsext_status_ocsp_resp(
+                ssl, data_ptr, ocsp_data_length
+            )
 
-                if not isinstance(ocsp_data, bytes):
-                    raise TypeError("OCSP callback must return a bytestring.")
+            return 0
+        except Exception as e:
+            self._problems.append(e)
+            return 2
 
-                # If the OCSP data was provided, we will pass it to OpenSSL.
-                # However, we have an early exit here: if no OCSP data was
-                # provided we will just exit out and tell OpenSSL that there
-                # is nothing to do.
-                if not ocsp_data:
-                    return 3  # SSL_TLSEXT_ERR_NOACK
-
-                # OpenSSL takes ownership of this data and expects it to have
-                # been allocated by OPENSSL_malloc.
-                ocsp_data_length = len(ocsp_data)
-                data_ptr = _lib.OPENSSL_malloc(ocsp_data_length)
-                _ffi.buffer(data_ptr, ocsp_data_length)[:] = ocsp_data
-
-                _lib.SSL_set_tlsext_status_ocsp_resp(
-                    ssl, data_ptr, ocsp_data_length
-                )
-
-                return 0
-            except Exception as e:
-                self._problems.append(e)
-                return 2  # SSL_TLSEXT_ERR_ALERT_FATAL
-
-        self.callback = _ffi.callback("int (*)(SSL *, void *)", wrapper)
+    self.callback = _ffi.callback("int (*)(SSL *, void *)", wrapper)
 
 
 class _OCSPClientCallbackHelper(_CallbackExceptionHelper):
