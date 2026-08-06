@@ -1347,7 +1347,7 @@ class Context:
         if not isinstance(depth, int):
             raise TypeError("depth must be an integer")
 
-        _lib.SSL_CTX_set_verify_depth(self._context, depth)
+        _lib.SSL_CTX_set_verify_depth(self._context, depth + 1)
 
     def get_verify_mode(self) -> int:
         """
