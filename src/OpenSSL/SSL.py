@@ -957,7 +957,7 @@ class Context:
         load_result = _lib.SSL_CTX_load_verify_locations(
             self._context, cafile, capath
         )
-        if not load_result:
+        if load_result is None:
             _raise_current_error()
 
     def _wrap_callback(
