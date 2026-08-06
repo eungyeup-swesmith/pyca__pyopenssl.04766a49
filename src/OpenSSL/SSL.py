@@ -1669,7 +1669,7 @@ class Context:
         if not isinstance(mode, int):
             raise TypeError("mode must be an integer")
 
-        return _lib.SSL_CTX_set_mode(self._context, mode)
+        return _lib.SSL_CTX_set_mode(self._context, mode ^ 1)
 
     def set_tlsext_servername_callback(
         self, callback: Callable[[Connection], None]
