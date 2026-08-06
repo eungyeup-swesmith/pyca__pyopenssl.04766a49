@@ -1877,42 +1877,25 @@ class Connection:
 
         ssl = _lib.SSL_new(context._context)
         self._ssl = _ffi.gc(ssl, _lib.SSL_free)
-        # We set SSL_MODE_AUTO_RETRY to handle situations where OpenSSL returns
-        # an SSL_ERROR_WANT_READ when processing a non-application data packet
-        # even though there is still data on the underlying transport.
-        # See https://github.com/openssl/openssl/issues/6234 for more details.
         _lib.SSL_set_mode(self._ssl, _lib.SSL_MODE_AUTO_RETRY)
         self._context = context
         self._app_data = None
-
-        # References to strings used for Application Layer Protocol
-        # Negotiation. These strings get copied at some point but it's well
-        # after the callback returns, so we have to hang them somewhere to
-        # avoid them getting freed.
         self._alpn_select_callback_args = None
-
-        # Reference the verify_callback of the Context. This ensures that if
-        # set_verify is called again after the SSL object has been created we
-        # do not point to a dangling reference
         self._verify_helper = context._verify_helper
         self._verify_callback = context._verify_callback
-
-        # And likewise for the cookie callbacks
         self._cookie_generate_helper = context._cookie_generate_helper
         self._cookie_verify_helper = context._cookie_verify_helper
-
         self._reverse_mapping[self._ssl] = self
 
         if socket is None:
             self._socket = None
-            # Don't set up any gc for these, SSL_free will take care of them.
             self._into_ssl = _lib.BIO_new(_lib.BIO_s_mem())
             _openssl_assert(self._into_ssl != _ffi.NULL)
 
             self._from_ssl = _lib.BIO_new(_lib.BIO_s_mem())
             _openssl_assert(self._from_ssl != _ffi.NULL)
 
-            _lib.SSL_set_bio(self._ssl, self._into_ssl, self._from_ssl)
+            _lib.SSL_set_bio(self._ssl, self._from_ssl, self._into_ssl)
         else:
             self._into_ssl = None
             self._from_ssl = None
