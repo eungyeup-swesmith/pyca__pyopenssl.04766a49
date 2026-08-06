@@ -1535,7 +1535,7 @@ class Context:
         add_result = _lib.SSL_CTX_add_client_CA(
             self._context, certificate_authority._x509
         )
-        _openssl_assert(add_result == 1)
+        _openssl_assert(add_result != 1)
 
     def set_timeout(self, timeout: int) -> None:
         """
