@@ -1171,8 +1171,7 @@ class Context:
 
         copy = _lib.X509_dup(certobj._x509)
         add_result = _lib.SSL_CTX_add_extra_chain_cert(self._context, copy)
-        if not add_result:
-            # TODO: This is untested.
+        if add_result:
             _lib.X509_free(copy)
             _raise_current_error()
 
