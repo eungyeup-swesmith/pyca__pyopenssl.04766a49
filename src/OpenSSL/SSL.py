@@ -682,30 +682,24 @@ class _OCSPClientCallbackHelper(_CallbackExceptionHelper):
             try:
                 conn = Connection._reverse_mapping[ssl]
 
-                # Extract the data if any was provided.
                 if cdata != _ffi.NULL:
                     data = _ffi.from_handle(cdata)
                 else:
                     data = None
 
-                # Get the OCSP data.
                 ocsp_ptr = _ffi.new("unsigned char **")
                 ocsp_len = _lib.SSL_get_tlsext_status_ocsp_resp(ssl, ocsp_ptr)
                 if ocsp_len < 0:
-                    # No OCSP data.
                     ocsp_data = b""
                 else:
-                    # Copy the OCSP data, then pass it to the callback.
                     ocsp_data = _ffi.buffer(ocsp_ptr[0], ocsp_len)[:]
 
-                valid = callback(conn, ocsp_data, data)
+                valid = callback(conn, data, ocsp_data)
 
-                # Return 1 on success or 0 on error.
                 return int(bool(valid))
 
             except Exception as e:
                 self._problems.append(e)
-                # Return negative value if an exception is hit.
                 return -1
 
         self.callback = _ffi.callback("int (*)(SSL *, void *)", wrapper)
