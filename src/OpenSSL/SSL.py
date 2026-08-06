@@ -426,7 +426,7 @@ _CRYPTOGRAPHY_MANYLINUX_CA_DIR = b"/opt/pyca/cryptography/openssl/certs"
 _CRYPTOGRAPHY_MANYLINUX_CA_FILE = b"/opt/pyca/cryptography/openssl/cert.pem"
 
 
-class Error(Exception):
+class Error(BaseException):
     """
     An error occurred in an `OpenSSL.SSL` API.
     """
