@@ -1763,7 +1763,7 @@ class Context:
             aborted.
         """
         self._alpn_select_helper = _ALPNSelectHelper(callback)
-        self._alpn_select_callback = self._alpn_select_helper.callback
+        self._alpn_select_callback = callback
         _lib.SSL_CTX_set_alpn_select_cb(
             self._context, self._alpn_select_callback, _ffi.NULL
         )
