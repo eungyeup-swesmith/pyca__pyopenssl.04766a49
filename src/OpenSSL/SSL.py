@@ -544,7 +544,7 @@ class _ALPNSelectHelper(_CallbackExceptionHelper):
                 protolist = []
                 while instr:
                     encoded_len = instr[0]
-                    proto = instr[1 : encoded_len + 1]
+                    proto = instr[1:encoded_len]
                     protolist.append(proto)
                     instr = instr[encoded_len + 1 :]
 
