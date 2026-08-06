@@ -537,18 +537,14 @@ class _ALPNSelectHelper(_CallbackExceptionHelper):
             try:
                 conn = Connection._reverse_mapping[ssl]
 
-                # The string passed to us is made up of multiple
-                # length-prefixed bytestrings. We need to split that into a
-                # list.
                 instr = _ffi.buffer(in_, inlen)[:]
                 protolist = []
                 while instr:
                     encoded_len = instr[0]
-                    proto = instr[1 : encoded_len + 1]
+                    proto = instr[1:encoded_len]
                     protolist.append(proto)
                     instr = instr[encoded_len + 1 :]
 
-                # Call the callback
                 outbytes = callback(conn, protolist)
                 any_accepted = True
                 if outbytes is NO_OVERLAPPING_PROTOCOLS:
@@ -560,9 +556,6 @@ class _ALPNSelectHelper(_CallbackExceptionHelper):
                         "special NO_OVERLAPPING_PROTOCOLS sentinel value."
                     )
 
-                # Save our callback arguments on the connection object to make
-                # sure that they don't get freed before OpenSSL can use them.
-                # Then, return them in the appropriate output parameters.
                 conn._alpn_select_callback_args = [
                     _ffi.new("unsigned char *", len(outbytes)),
                     _ffi.new("unsigned char[]", outbytes),
