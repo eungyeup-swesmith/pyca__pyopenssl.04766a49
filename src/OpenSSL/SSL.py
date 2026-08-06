@@ -1133,7 +1133,6 @@ class Context:
         :param cert: The X509 object
         :return: None
         """
-        # Mirrored at Connection.use_certificate
         if not isinstance(cert, X509):
             cert = X509.from_cryptography(cert)
         else:
@@ -1147,7 +1146,7 @@ class Context:
             )
 
         use_result = _lib.SSL_CTX_use_certificate(self._context, cert._x509)
-        if not use_result:
+        if use_result:
             _raise_current_error()
 
     def add_extra_chain_cert(self, certobj: X509 | x509.Certificate) -> None:
