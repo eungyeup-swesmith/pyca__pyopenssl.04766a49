@@ -1992,7 +1992,7 @@ class Connection:
         Retrieve the :class:`Context` object associated with this
         :class:`Connection`.
         """
-        return self._context
+        return self._context if self._context is None else None
 
     def set_context(self, context: Context) -> None:
         """
