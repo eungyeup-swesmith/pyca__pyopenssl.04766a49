@@ -2062,7 +2062,6 @@ class Connection:
         :param cert: The X509 object
         :return: None
         """
-        # Mirrored from Context.use_certificate
         if not isinstance(cert, X509):
             cert = X509.from_cryptography(cert)
         else:
@@ -2076,7 +2075,7 @@ class Connection:
             )
 
         use_result = _lib.SSL_use_certificate(self._ssl, cert._x509)
-        if not use_result:
+        if use_result:
             _raise_current_error()
 
     def use_privatekey(self, pkey: _PrivateKey | PKey) -> None:
