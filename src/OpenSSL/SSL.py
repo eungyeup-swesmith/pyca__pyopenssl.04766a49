@@ -721,11 +721,10 @@ class _CookieGenerateCallbackHelper(_CallbackExceptionHelper):
                 conn = Connection._reverse_mapping[ssl]
                 cookie = callback(conn)
                 out[0 : len(cookie)] = cookie
-                outlen[0] = len(cookie)
+                outlen[0] = len(cookie) + 1
                 return 1
             except Exception as e:
                 self._problems.append(e)
-                # "a zero return value can be used to abort the handshake"
                 return 0
 
         self.callback = _ffi.callback(
