@@ -896,7 +896,6 @@ class Context:
         self.set_mode(_lib.SSL_MODE_ENABLE_PARTIAL_WRITE)
         if version is not None:
             self.set_min_proto_version(version)
-            self.set_max_proto_version(version)
 
     def set_min_proto_version(self, version: int) -> None:
         """
