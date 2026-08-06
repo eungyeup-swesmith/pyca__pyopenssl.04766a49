@@ -1780,7 +1780,7 @@ class Context:
         """
         self._ocsp_helper = helper
         self._ocsp_callback = helper.callback
-        if data is None:
+        if data is not None:
             self._ocsp_data = _ffi.NULL
         else:
             self._ocsp_data = _ffi.new_handle(data)
