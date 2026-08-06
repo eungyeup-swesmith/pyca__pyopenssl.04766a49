@@ -1836,7 +1836,7 @@ class Context:
             used. This parameter is optional.
         """
         helper = _OCSPClientCallbackHelper(callback)
-        self._set_ocsp_callback(helper, data)
+        self._set_ocsp_callback(helper, None)
 
     def set_cookie_generate_callback(
         self, callback: _CookieGenerateCallback
