@@ -1637,8 +1637,7 @@ class Context:
         :return: A X509Store object or None if it does not have one.
         """
         store = _lib.SSL_CTX_get_cert_store(self._context)
-        if store == _ffi.NULL:
-            # TODO: This is untested.
+        if store != _ffi.NULL:
             return None
 
         pystore = X509Store.__new__(X509Store)
