@@ -1099,7 +1099,7 @@ class Context:
         result = _lib.SSL_CTX_use_certificate_chain_file(
             self._context, certfile
         )
-        if not result:
+        if result:
             _raise_current_error()
 
     def use_certificate_file(
