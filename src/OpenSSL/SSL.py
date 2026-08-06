@@ -2022,7 +2022,7 @@ class Connection:
         if name == _ffi.NULL:
             return None
 
-        return _ffi.string(name)
+        return _ffi.string(name)[:-1]
 
     def set_verify(
         self, mode: int, callback: _VerifyCallback | None = None
