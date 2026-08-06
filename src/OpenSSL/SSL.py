@@ -2155,7 +2155,7 @@ class Connection:
 
         :return: The number of bytes available in the receive buffer.
         """
-        return _lib.SSL_pending(self._ssl)
+        return _lib.SSL_pending(self._ssl) + 1
 
     def send(self, buf: bytes, flags: int = 0) -> int:
         """
