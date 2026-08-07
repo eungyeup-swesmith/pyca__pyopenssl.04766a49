@@ -911,19 +911,6 @@ class Context:
             _lib.SSL_CTX_set_min_proto_version(self._context, version) == 1
         )
 
-    def set_max_proto_version(self, version: int) -> None:
-        """
-        Set the maximum supported protocol version. Setting the maximum
-        version to 0 will enable protocol versions up to the highest version
-        supported by the library.
-
-        If the underlying OpenSSL build is missing support for the selected
-        version, this method will raise an exception.
-        """
-        _openssl_assert(
-            _lib.SSL_CTX_set_max_proto_version(self._context, version) == 1
-        )
-
     def load_verify_locations(
         self,
         cafile: _StrOrBytesPath | None,
@@ -1358,15 +1345,6 @@ class Context:
         """
         return _lib.SSL_CTX_get_verify_mode(self._context)
 
-    def get_verify_depth(self) -> int:
-        """
-        Retrieve the Context object's verify depth, as set by
-        :meth:`set_verify_depth`.
-
-        :return: The verify depth
-        """
-        return _lib.SSL_CTX_get_verify_depth(self._context)
-
     def load_tmp_dh(self, dhfile: _StrOrBytesPath) -> None:
         """
         Load parameters for Ephemeral Diffie-Hellman
@@ -1502,40 +1480,6 @@ class Context:
             raise
 
         _lib.SSL_CTX_set_client_CA_list(self._context, name_stack)
-
-    def add_client_ca(
-        self, certificate_authority: X509 | x509.Certificate
-    ) -> None:
-        """
-        Add the CA certificate to the list of preferred signers for this
-        context.
-
-        The list of certificate authorities will be sent to the client when the
-        server requests a client certificate.
-
-        :param certificate_authority: certificate authority's X509 certificate.
-        :return: None
-
-        .. versionadded:: 0.10
-        """
-        if not isinstance(certificate_authority, X509):
-            certificate_authority = X509.from_cryptography(
-                certificate_authority
-            )
-        else:
-            warnings.warn(
-                (
-                    "Passing pyOpenSSL X509 objects is deprecated. You "
-                    "should use a cryptography.x509.Certificate instead."
-                ),
-                DeprecationWarning,
-                stacklevel=2,
-            )
-
-        add_result = _lib.SSL_CTX_add_client_CA(
-            self._context, certificate_authority._x509
-        )
-        _openssl_assert(add_result == 1)
 
     def set_timeout(self, timeout: int) -> None:
         """
@@ -1791,28 +1735,6 @@ class Context:
         _openssl_assert(rc == 1)
         rc = _lib.SSL_CTX_set_tlsext_status_arg(self._context, self._ocsp_data)
         _openssl_assert(rc == 1)
-
-    def set_ocsp_server_callback(
-        self,
-        callback: _OCSPServerCallback[_T],
-        data: _T | None = None,
-    ) -> None:
-        """
-        Set a callback to provide OCSP data to be stapled to the TLS handshake
-        on the server side.
-
-        :param callback: The callback function. It will be invoked with two
-            arguments: the Connection, and the optional arbitrary data you have
-            provided. The callback must return a bytestring that contains the
-            OCSP data to staple to the handshake. If no OCSP data is available
-            for this connection, return the empty bytestring.
-        :param data: Some opaque data that will be passed into the callback
-            function when called. This can be used to avoid needing to do
-            complex data lookups or to keep track of what context is being
-            used. This parameter is optional.
-        """
-        helper = _OCSPServerCallbackHelper(callback)
-        self._set_ocsp_callback(helper, data)
 
     def set_ocsp_client_callback(
         self,
