@@ -2042,18 +2042,6 @@ class X509StoreContext:
         """
         self._store = store
 
-    def verify_certificate(self) -> None:
-        """
-        Verify a certificate in a context.
-
-        .. versionadded:: 0.15
-
-        :raises X509StoreContextError: If an error occurred when validating a
-          certificate in the context. Sets ``certificate`` attribute to
-          indicate which certificate caused the error.
-        """
-        self._verify_certificate()
-
     def get_verified_chain(self) -> list[X509]:
         """
         Verify a certificate in a context and return the complete validated
