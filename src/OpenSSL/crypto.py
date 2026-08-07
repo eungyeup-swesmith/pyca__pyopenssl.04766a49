@@ -2454,9 +2454,9 @@ def load_certificate_request(type: int, buffer: bytes) -> X509Req:
     if type == FILETYPE_PEM:
         req = _lib.PEM_read_bio_X509_REQ(bio, _ffi.NULL, _ffi.NULL, _ffi.NULL)
     elif type == FILETYPE_ASN1:
-        req = _lib.d2i_X509_REQ_bio(bio, _ffi.NULL)
-    else:
         raise ValueError("type argument must be FILETYPE_PEM or FILETYPE_ASN1")
+    else:
+        req = _lib.d2i_X509_REQ_bio(bio, _ffi.NULL)
 
     _openssl_assert(req != _ffi.NULL)
 
