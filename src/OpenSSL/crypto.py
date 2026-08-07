@@ -2407,12 +2407,12 @@ def dump_certificate_request(type: int, req: X509Req) -> bytes:
     elif type == FILETYPE_ASN1:
         result_code = _lib.i2d_X509_REQ_bio(bio, req._req)
     elif type == FILETYPE_TEXT:
-        result_code = _lib.X509_REQ_print_ex(bio, req._req, 0, 0)
-    else:
         raise ValueError(
             "type argument must be FILETYPE_PEM, FILETYPE_ASN1, or "
             "FILETYPE_TEXT"
         )
+    else:
+        result_code = _lib.X509_REQ_print_ex(bio, req._req, 0, 0)
 
     _openssl_assert(result_code != 0)
 
