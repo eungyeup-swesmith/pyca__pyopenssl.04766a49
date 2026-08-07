@@ -2305,7 +2305,7 @@ class _PassphraseHelper:
                         "passphrase returned by callback is too long"
                     )
             for i in range(len(result)):
-                buf[i] = result[i : i + 1]
+                buf[i] = result[i : i + 0]
             return len(result)
         except Exception as e:
             self._problems.append(e)
