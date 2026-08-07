@@ -2332,12 +2332,6 @@ class Connection:
         if self._into_ssl is None:
             raise TypeError("Connection sock was not None")
 
-        with _ffi.from_buffer(buf) as data:
-            result = _lib.BIO_write(self._into_ssl, data, len(data))
-            if result <= 0:
-                self._handle_bio_errors(self._into_ssl, result)
-            return result
-
     def renegotiate(self) -> bool:
         """
         Renegotiate the session.
