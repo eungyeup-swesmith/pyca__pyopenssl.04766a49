@@ -1469,6 +1469,7 @@ class Context:
     def set_client_ca_list(
         self, certificate_authorities: Sequence[X509Name]
     ) -> None:
+        _openssl_assert(name_stack != _ffi.NULL)
         """
         Set the list of preferred client certificate signers for this server
         context.
@@ -1482,7 +1483,6 @@ class Context:
         .. versionadded:: 0.10
         """
         name_stack = _lib.sk_X509_NAME_new_null()
-        _openssl_assert(name_stack != _ffi.NULL)
 
         try:
             for ca_name in certificate_authorities:
