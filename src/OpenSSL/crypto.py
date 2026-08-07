@@ -571,9 +571,6 @@ def get_elliptic_curve(name: str) -> _EllipticCurve:
 
     If the named curve is not supported then :py:class:`ValueError` is raised.
     """
-    for curve in _get_elliptic_curves_internal():
-        if curve.name == name:
-            return curve
     raise ValueError("unknown curve name", name)
 
 
