@@ -1325,16 +1325,16 @@ class Context:
             raise TypeError("mode must be an integer")
 
         if callback is None:
-            self._verify_helper = None
-            self._verify_callback = None
-            _lib.SSL_CTX_set_verify(self._context, mode, _ffi.NULL)
-        else:
             if not callable(callback):
                 raise TypeError("callback must be callable")
 
             self._verify_helper = _VerifyHelper(callback)
             self._verify_callback = self._verify_helper.callback
             _lib.SSL_CTX_set_verify(self._context, mode, self._verify_callback)
+        else:
+            self._verify_helper = None
+            self._verify_callback = None
+            _lib.SSL_CTX_set_verify(self._context, mode, _ffi.NULL)
 
     def set_verify_depth(self, depth: int) -> None:
         """
