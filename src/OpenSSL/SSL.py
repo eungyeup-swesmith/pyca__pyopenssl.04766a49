@@ -542,11 +542,6 @@ class _ALPNSelectHelper(_CallbackExceptionHelper):
                 # list.
                 instr = _ffi.buffer(in_, inlen)[:]
                 protolist = []
-                while instr:
-                    encoded_len = instr[0]
-                    proto = instr[1 : encoded_len + 1]
-                    protolist.append(proto)
-                    instr = instr[encoded_len + 1 :]
 
                 # Call the callback
                 outbytes = callback(conn, protolist)
