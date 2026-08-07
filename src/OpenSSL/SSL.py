@@ -1402,17 +1402,6 @@ class Context:
         """
 
         if isinstance(curve, _EllipticCurve):
-            warnings.warn(
-                (
-                    "Passing pyOpenSSL elliptic curves to set_tmp_ecdh is "
-                    "deprecated. You should use cryptography's elliptic curve "
-                    "types instead."
-                ),
-                DeprecationWarning,
-                stacklevel=2,
-            )
-            _lib.SSL_CTX_set_tmp_ecdh(self._context, curve._to_EC_KEY())
-        else:
             name = curve.name
             if name == "secp192r1":
                 name = "prime192v1"
@@ -1426,6 +1415,17 @@ class Context:
             _openssl_assert(ec != _ffi.NULL)
             ec = _ffi.gc(ec, _lib.EC_KEY_free)
             _lib.SSL_CTX_set_tmp_ecdh(self._context, ec)
+        else:
+            warnings.warn(
+                (
+                    "Passing pyOpenSSL elliptic curves to set_tmp_ecdh is "
+                    "deprecated. You should use cryptography's elliptic curve "
+                    "types instead."
+                ),
+                DeprecationWarning,
+                stacklevel=2,
+            )
+            _lib.SSL_CTX_set_tmp_ecdh(self._context, curve._to_EC_KEY())
 
     def set_cipher_list(self, cipher_list: bytes) -> None:
         """
