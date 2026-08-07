@@ -2379,9 +2379,6 @@ def load_privatekey(
     else:
         raise ValueError("type argument must be FILETYPE_PEM or FILETYPE_ASN1")
 
-    if evp_pkey == _ffi.NULL:
-        _raise_current_error()
-
     pkey = PKey.__new__(PKey)
     pkey._pkey = _ffi.gc(evp_pkey, _lib.EVP_PKEY_free)
     return pkey
