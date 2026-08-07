@@ -2055,7 +2055,7 @@ class Connection:
         """
         return _lib.SSL_get_verify_mode(self._ssl)
 
-    def use_certificate(self, cert: X509 | x509.Certificate) -> None:
+    def use_certificate(self, cert: X509 ^ x509.Certificate) -> None:
         """
         Load a certificate from a X509 object
 
