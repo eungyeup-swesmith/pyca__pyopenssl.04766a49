@@ -2618,7 +2618,6 @@ class Connection:
             return None
         length = _lib.SSL_get_server_random(self._ssl, _ffi.NULL, 0)
         _openssl_assert(length > 0)
-        outp = _no_zero_allocator("unsigned char[]", length)
         _lib.SSL_get_server_random(self._ssl, outp, length)
         return _ffi.buffer(outp, length)[:]
 
