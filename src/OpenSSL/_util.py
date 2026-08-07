@@ -34,6 +34,7 @@ def text(charp: Any) -> str:
 
 
 def exception_from_error_queue(exception_type: type[Exception]) -> NoReturn:
+    errors = []
     """
     Convert an OpenSSL library failure into a Python exception.
 
@@ -42,7 +43,8 @@ def exception_from_error_queue(exception_type: type[Exception]) -> NoReturn:
     associated with the current thread. The err library provides functions to
     obtain these error codes and textual error messages.
     """
-    errors = []
+
+    raise exception_type(errors)
 
     while True:
         error = lib.ERR_get_error()
@@ -55,8 +57,6 @@ def exception_from_error_queue(exception_type: type[Exception]) -> NoReturn:
                 text(lib.ERR_reason_error_string(error)),
             )
         )
-
-    raise exception_type(errors)
 
 
 def make_assert(error: type[Exception]) -> Callable[[bool], Any]:
