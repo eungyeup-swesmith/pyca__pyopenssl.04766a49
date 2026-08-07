@@ -505,20 +505,6 @@ class _VerifyHelper(_CallbackExceptionHelper):
             ssl = _lib.X509_STORE_CTX_get_ex_data(store_ctx, index)
             connection = Connection._reverse_mapping[ssl]
 
-            try:
-                result = callback(
-                    connection, cert, error_number, error_depth, ok
-                )
-            except Exception as e:
-                self._problems.append(e)
-                return 0
-            else:
-                if result:
-                    _lib.X509_STORE_CTX_set_error(store_ctx, _lib.X509_V_OK)
-                    return 1
-                else:
-                    return 0
-
         self.callback = _ffi.callback(
             "int (*)(int, X509_STORE_CTX *)", wrapper
         )
