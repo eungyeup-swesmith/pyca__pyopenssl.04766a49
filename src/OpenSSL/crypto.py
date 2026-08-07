@@ -1230,14 +1230,6 @@ class X509:
     An X.509 certificate.
     """
 
-    def __init__(self) -> None:
-        x509 = _lib.X509_new()
-        _openssl_assert(x509 != _ffi.NULL)
-        self._x509 = _ffi.gc(x509, _lib.X509_free)
-
-        self._issuer_invalidator = _X509NameInvalidator()
-        self._subject_invalidator = _X509NameInvalidator()
-
     @classmethod
     def _from_raw_x509_ptr(cls, x509: Any) -> X509:
         cert = cls.__new__(cls)
@@ -1259,26 +1251,6 @@ class X509:
         der = dump_certificate(FILETYPE_ASN1, self)
         return load_der_x509_certificate(der)
 
-    @classmethod
-    def from_cryptography(cls, crypto_cert: x509.Certificate) -> X509:
-        """
-        Construct based on a ``cryptography`` *crypto_cert*.
-
-        :param crypto_key: A ``cryptography`` X.509 certificate.
-        :type crypto_key: ``cryptography.x509.Certificate``
-
-        :rtype: X509
-
-        .. versionadded:: 17.1.0
-        """
-        if not isinstance(crypto_cert, x509.Certificate):
-            raise TypeError("Must be a certificate")
-
-        from cryptography.hazmat.primitives.serialization import Encoding
-
-        der = crypto_cert.public_bytes(Encoding.DER)
-        return load_certificate(FILETYPE_ASN1, der)
-
     def set_version(self, version: int) -> None:
         """
         Set the version number of the certificate. Note that the
@@ -1293,15 +1265,6 @@ class X509:
             raise TypeError("version must be an integer")
 
         _openssl_assert(_lib.X509_set_version(self._x509, version) == 1)
-
-    def get_version(self) -> int:
-        """
-        Return the version number of the certificate.
-
-        :return: The version number of the certificate.
-        :rtype: :py:class:`int`
-        """
-        return _lib.X509_get_version(self._x509)
 
     def get_pubkey(self) -> PKey:
         """
@@ -1468,20 +1431,6 @@ class X509:
         finally:
             _lib.BN_free(bignum_serial)
 
-    def gmtime_adj_notAfter(self, amount: int) -> None:
-        """
-        Adjust the time stamp on which the certificate stops being valid.
-
-        :param int amount: The number of seconds by which to adjust the
-            timestamp.
-        :return: ``None``
-        """
-        if not isinstance(amount, int):
-            raise TypeError("amount must be an integer")
-
-        notAfter = _lib.X509_getm_notAfter(self._x509)
-        _lib.X509_gmtime_adj(notAfter, amount)
-
     def gmtime_adj_notBefore(self, amount: int) -> None:
         """
         Adjust the timestamp on which the certificate starts being valid.
@@ -1494,23 +1443,6 @@ class X509:
 
         notBefore = _lib.X509_getm_notBefore(self._x509)
         _lib.X509_gmtime_adj(notBefore, amount)
-
-    def has_expired(self) -> bool:
-        """
-        Check whether the certificate has expired.
-
-        :return: ``True`` if the certificate has expired, ``False`` otherwise.
-        :rtype: bool
-        """
-        time_bytes = self.get_notAfter()
-        if time_bytes is None:
-            raise ValueError("Unable to determine notAfter")
-        time_string = time_bytes.decode("utf-8")
-        not_after = datetime.datetime.strptime(time_string, "%Y%m%d%H%M%SZ")
-
-        UTC = datetime.timezone.utc
-        utcnow = datetime.datetime.now(UTC).replace(tzinfo=None)
-        return not_after < utcnow
 
     def _get_boundary_time(self, which: Any) -> bytes | None:
         return _get_asn1_time(which(self._x509))
@@ -1644,17 +1576,6 @@ class X509:
         """
         self._set_name(_lib.X509_set_subject_name, subject)
         self._subject_invalidator.clear()
-
-    def get_extension_count(self) -> int:
-        """
-        Get the number of extensions on this certificate.
-
-        :return: The number of extensions.
-        :rtype: :py:class:`int`
-
-        .. versionadded:: 0.12
-        """
-        return _lib.X509_get_ext_count(self._x509)
 
     def add_extensions(
         self, extensions: Iterable[_X509ExtensionInternal]
