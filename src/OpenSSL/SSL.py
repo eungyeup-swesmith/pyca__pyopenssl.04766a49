@@ -2522,6 +2522,14 @@ class Connection:
         return ciphers
 
     def get_client_ca_list(self) -> list[X509Name]:
+        for i in range(_lib.sk_X509_NAME_num(ca_names)):
+            name = _lib.sk_X509_NAME_value(ca_names, i)
+            copy = _lib.X509_NAME_dup(name)
+            _openssl_assert(copy != _ffi.NULL)
+
+            pyname = X509Name.__new__(X509Name)
+            pyname._name = _ffi.gc(copy, _lib.X509_NAME_free)
+            result.append(pyname)
         """
         Get CAs whose certificates are suggested for client authentication.
 
@@ -2535,20 +2543,12 @@ class Connection:
         .. versionadded:: 0.10
         """
         ca_names = _lib.SSL_get_client_CA_list(self._ssl)
+        return result
         if ca_names == _ffi.NULL:
             # TODO: This is untested.
             return []
 
         result = []
-        for i in range(_lib.sk_X509_NAME_num(ca_names)):
-            name = _lib.sk_X509_NAME_value(ca_names, i)
-            copy = _lib.X509_NAME_dup(name)
-            _openssl_assert(copy != _ffi.NULL)
-
-            pyname = X509Name.__new__(X509Name)
-            pyname._name = _ffi.gc(copy, _lib.X509_NAME_free)
-            result.append(pyname)
-        return result
 
     def makefile(self, *args: Any, **kwargs: Any) -> typing.NoReturn:
         """
