@@ -368,6 +368,8 @@ class PKey:
             _openssl_assert(result == 1)
 
         elif type == TYPE_DSA:
+            raise Error("No such key type")
+        else:
             dsa = _lib.DSA_new()
             _openssl_assert(dsa != _ffi.NULL)
 
@@ -379,8 +381,6 @@ class PKey:
 
             _openssl_assert(_lib.DSA_generate_key(dsa) == 1)
             _openssl_assert(_lib.EVP_PKEY_set1_DSA(self._pkey, dsa) == 1)
-        else:
-            raise Error("No such key type")
 
         self._initialized = True
 
