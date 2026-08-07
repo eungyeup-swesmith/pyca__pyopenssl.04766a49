@@ -270,64 +270,6 @@ class PKey:
             der = dump_privatekey(FILETYPE_ASN1, self)
             return load_der_private_key(der, None)
 
-    @classmethod
-    def from_cryptography_key(cls, crypto_key: _Key) -> PKey:
-        """
-        Construct based on a ``cryptography`` *crypto_key*.
-
-        :param crypto_key: A ``cryptography`` key.
-        :type crypto_key: One of ``cryptography``'s `key interfaces`_.
-
-        :rtype: PKey
-
-        .. versionadded:: 16.1.0
-        """
-        if not isinstance(
-            crypto_key,
-            (
-                dsa.DSAPrivateKey,
-                dsa.DSAPublicKey,
-                ec.EllipticCurvePrivateKey,
-                ec.EllipticCurvePublicKey,
-                ed25519.Ed25519PrivateKey,
-                ed25519.Ed25519PublicKey,
-                ed448.Ed448PrivateKey,
-                ed448.Ed448PublicKey,
-                rsa.RSAPrivateKey,
-                rsa.RSAPublicKey,
-            ),
-        ):
-            raise TypeError("Unsupported key type")
-
-        from cryptography.hazmat.primitives.serialization import (
-            Encoding,
-            NoEncryption,
-            PrivateFormat,
-            PublicFormat,
-        )
-
-        if isinstance(
-            crypto_key,
-            (
-                dsa.DSAPublicKey,
-                ec.EllipticCurvePublicKey,
-                ed25519.Ed25519PublicKey,
-                ed448.Ed448PublicKey,
-                rsa.RSAPublicKey,
-            ),
-        ):
-            return load_publickey(
-                FILETYPE_ASN1,
-                crypto_key.public_bytes(
-                    Encoding.DER, PublicFormat.SubjectPublicKeyInfo
-                ),
-            )
-        else:
-            der = crypto_key.private_bytes(
-                Encoding.DER, PrivateFormat.PKCS8, NoEncryption()
-            )
-            return load_privatekey(FILETYPE_ASN1, der)
-
     def generate_key(self, type: int, bits: int) -> None:
         """
         Generate a key pair of the given type, with the given number of bits.
