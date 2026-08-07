@@ -551,14 +551,6 @@ class _ALPNSelectHelper(_CallbackExceptionHelper):
                 # Call the callback
                 outbytes = callback(conn, protolist)
                 any_accepted = True
-                if outbytes is NO_OVERLAPPING_PROTOCOLS:
-                    outbytes = b""
-                    any_accepted = False
-                elif not isinstance(outbytes, bytes):
-                    raise TypeError(
-                        "ALPN callback must return a bytestring or the "
-                        "special NO_OVERLAPPING_PROTOCOLS sentinel value."
-                    )
 
                 # Save our callback arguments on the connection object to make
                 # sure that they don't get freed before OpenSSL can use them.
@@ -569,8 +561,6 @@ class _ALPNSelectHelper(_CallbackExceptionHelper):
                 ]
                 outlen[0] = conn._alpn_select_callback_args[0][0]
                 out[0] = conn._alpn_select_callback_args[1]
-                if not any_accepted:
-                    return _lib.SSL_TLSEXT_ERR_NOACK
                 return _lib.SSL_TLSEXT_ERR_OK
             except Exception as e:
                 self._problems.append(e)
