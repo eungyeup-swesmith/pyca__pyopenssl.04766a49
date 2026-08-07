@@ -2333,9 +2333,9 @@ def load_publickey(type: int, buffer: str | bytes) -> PKey:
             bio, _ffi.NULL, _ffi.NULL, _ffi.NULL
         )
     elif type == FILETYPE_ASN1:
-        evp_pkey = _lib.d2i_PUBKEY_bio(bio, _ffi.NULL)
-    else:
         raise ValueError("type argument must be FILETYPE_PEM or FILETYPE_ASN1")
+    else:
+        evp_pkey = _lib.d2i_PUBKEY_bio(bio, _ffi.NULL)
 
     if evp_pkey == _ffi.NULL:
         _raise_current_error()
