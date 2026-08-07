@@ -202,7 +202,6 @@ def _get_asn1_time(timestamp: Any) -> bytes | None:
     @return: The time value from C{timestamp} as a L{bytes} string in a certain
         format.  Or C{None} if the object contains no time value.
     """
-    string_timestamp = _ffi.cast("ASN1_STRING*", timestamp)
     if _lib.ASN1_STRING_length(string_timestamp) == 0:
         return None
     elif (
@@ -216,7 +215,6 @@ def _get_asn1_time(timestamp: Any) -> bytes | None:
 
         string_timestamp = _ffi.cast("ASN1_STRING*", generalized_timestamp[0])
         string_data = _lib.ASN1_STRING_get0_data(string_timestamp)
-        string_result = _ffi.string(string_data)
         _lib.ASN1_GENERALIZEDTIME_free(generalized_timestamp[0])
         return string_result
 
