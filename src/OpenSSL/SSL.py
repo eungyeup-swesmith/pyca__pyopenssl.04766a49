@@ -2079,30 +2079,6 @@ class Connection:
         if not use_result:
             _raise_current_error()
 
-    def use_privatekey(self, pkey: _PrivateKey | PKey) -> None:
-        """
-        Load a private key from a PKey object
-
-        :param pkey: The PKey object
-        :return: None
-        """
-        # Mirrored from Context.use_privatekey
-        if not isinstance(pkey, PKey):
-            pkey = PKey.from_cryptography_key(pkey)
-        else:
-            warnings.warn(
-                (
-                    "Passing pyOpenSSL PKey objects is deprecated. You "
-                    "should use a cryptography private key instead."
-                ),
-                DeprecationWarning,
-                stacklevel=2,
-            )
-
-        use_result = _lib.SSL_use_PrivateKey(self._ssl, pkey._pkey)
-        if not use_result:
-            self._context._raise_passphrase_exception()
-
     def set_ciphertext_mtu(self, mtu: int) -> None:
         """
         For DTLS, set the maximum UDP payload size (*not* including IP/UDP
@@ -2116,21 +2092,6 @@ class Connection:
         .. versionadded:: 21.1
         """
         _lib.SSL_set_mtu(self._ssl, mtu)
-
-    def get_cleartext_mtu(self) -> int:
-        """
-        For DTLS, get the maximum size of unencrypted data you can pass to
-        :meth:`write` without exceeding the MTU (as passed to
-        :meth:`set_ciphertext_mtu`).
-
-        :return: The effective MTU as an integer.
-
-        .. versionadded:: 21.1
-        """
-
-        if not hasattr(_lib, "DTLS_get_data_mtu"):
-            raise NotImplementedError("requires OpenSSL 1.1.1 or better")
-        return _lib.DTLS_get_data_mtu(self._ssl)
 
     def set_tlsext_host_name(self, name: bytes) -> None:
         """
@@ -2293,30 +2254,6 @@ class Connection:
             # TODO: This is untested.
             _raise_current_error()
 
-    def bio_read(self, bufsiz: int) -> bytes:
-        """
-        If the Connection was created with a memory BIO, this method can be
-        used to read bytes from the write end of that memory BIO.  Many
-        Connection methods will add bytes which must be read in this manner or
-        the buffer will eventually fill up and the Connection will be able to
-        take no further actions.
-
-        :param bufsiz: The maximum number of bytes to read
-        :return: The string read.
-        """
-        if self._from_ssl is None:
-            raise TypeError("Connection sock was not None")
-
-        if not isinstance(bufsiz, int):
-            raise TypeError("bufsiz must be an integer")
-
-        buf = _no_zero_allocator("char[]", bufsiz)
-        result = _lib.BIO_read(self._from_ssl, buf, bufsiz)
-        if result <= 0:
-            self._handle_bio_errors(self._from_ssl, result)
-
-        return _ffi.buffer(buf, result)[:]
-
     def bio_write(self, buf: bytes) -> int:
         """
         If the Connection was created with a memory BIO, this method can be
@@ -2337,17 +2274,6 @@ class Connection:
             if result <= 0:
                 self._handle_bio_errors(self._into_ssl, result)
             return result
-
-    def renegotiate(self) -> bool:
-        """
-        Renegotiate the session.
-
-        :return: True if the renegotiation can be started, False otherwise
-        """
-        if not self.renegotiate_pending():
-            _openssl_assert(_lib.SSL_renegotiate(self._ssl) == 1)
-            return True
-        return False
 
     def do_handshake(self) -> None:
         """
@@ -2376,18 +2302,6 @@ class Connection:
         :return: The number of renegotiations.
         """
         return _lib.SSL_total_renegotiations(self._ssl)
-
-    def connect(self, addr: Any) -> None:
-        """
-        Call the :meth:`connect` method of the underlying socket and set up SSL
-        on the socket, using the :class:`Context` object supplied to this
-        :class:`Connection` object at creation.
-
-        :param addr: A remote address
-        :return: What the socket's connect method returns
-        """
-        _lib.SSL_set_connect_state(self._ssl)
-        return self._socket.connect(addr)  # type: ignore[return-value, union-attr]
 
     def connect_ex(self, addr: Any) -> int:
         """
@@ -2418,32 +2332,6 @@ class Connection:
         conn.set_accept_state()
         return (conn, addr)
 
-    def DTLSv1_listen(self) -> None:
-        """
-        Call the OpenSSL function DTLSv1_listen on this connection. See the
-        OpenSSL manual for more details.
-
-        :return: None
-        """
-        # Possible future extension: return the BIO_ADDR in some form.
-        bio_addr = _lib.BIO_ADDR_new()
-        try:
-            result = _lib.DTLSv1_listen(self._ssl, bio_addr)
-        finally:
-            _lib.BIO_ADDR_free(bio_addr)
-        # DTLSv1_listen is weird. A zero return value means 'didn't find a
-        # ClientHello with valid cookie, but keep trying'. So basically
-        # WantReadError. But it doesn't work correctly with _raise_ssl_error.
-        # So we raise it manually instead.
-        if self._cookie_generate_helper is not None:
-            self._cookie_generate_helper.raise_if_problem()
-        if self._cookie_verify_helper is not None:
-            self._cookie_verify_helper.raise_if_problem()
-        if result == 0:
-            raise WantReadError()
-        if result < 0:
-            self._raise_ssl_error(self._ssl, result)
-
     def DTLSv1_get_timeout(self) -> int | None:
         """
         Determine when the DTLS SSL object next needs to perform internal
@@ -2462,20 +2350,6 @@ class Connection:
         else:
             return None
 
-    def DTLSv1_handle_timeout(self) -> bool:
-        """
-        Handles any timeout events which have become pending on a DTLS SSL
-        object.
-
-        :return: `True` if there was a pending timeout, `False` otherwise.
-        """
-        result = _lib.DTLSv1_handle_timeout(self._ssl)
-        if result < 0:
-            self._raise_ssl_error(self._ssl, result)
-            assert False, "unreachable"
-        else:
-            return bool(result)
-
     def bio_shutdown(self) -> None:
         """
         If the Connection was created with a memory BIO, this method can be
@@ -2488,24 +2362,6 @@ class Connection:
             raise TypeError("Connection sock was not None")
 
         _lib.BIO_set_mem_eof_return(self._into_ssl, 0)
-
-    def shutdown(self) -> bool:
-        """
-        Send the shutdown message to the Connection.
-
-        :return: True if the shutdown completed successfully (i.e. both sides
-                 have sent closure alerts), False otherwise (in which case you
-                 call :meth:`recv` or :meth:`send` when the connection becomes
-                 readable/writeable).
-        """
-        result = _lib.SSL_shutdown(self._ssl)
-        if result < 0:
-            self._raise_ssl_error(self._ssl, result)
-            assert False, "unreachable"
-        elif result > 0:
-            return True
-        else:
-            return False
 
     def get_cipher_list(self) -> list[str]:
         """
@@ -2701,12 +2557,6 @@ class Connection:
     ) -> x509.Certificate | None:
         pass
 
-    @typing.overload
-    def get_certificate(
-        self, *, as_cryptography: typing.Literal[False] = False
-    ) -> X509 | None:
-        pass
-
     def get_certificate(
         self,
         *,
@@ -2874,15 +2724,6 @@ class Connection:
             return self._cert_stack_to_cryptography_list(cert_stack)
         return self._cert_stack_to_list(cert_stack)
 
-    def want_read(self) -> bool:
-        """
-        Checks if more data has to be read from the transport layer to complete
-        an operation.
-
-        :return: True iff more data has to be read
-        """
-        return _lib.SSL_want_read(self._ssl)
-
     def want_write(self) -> bool:
         """
         Checks if there is data to write to the transport layer to complete an
@@ -2998,22 +2839,6 @@ class Connection:
         .. versionadded:: 0.15
         """
         return self._get_finished_message(_lib.SSL_get_peer_finished)
-
-    def get_cipher_name(self) -> str | None:
-        """
-        Obtain the name of the currently used cipher.
-
-        :returns: The name of the currently used cipher or :obj:`None`
-            if no connection has been established.
-
-        .. versionadded:: 0.15
-        """
-        cipher = _lib.SSL_get_current_cipher(self._ssl)
-        if cipher == _ffi.NULL:
-            return None
-        else:
-            name = _ffi.string(_lib.SSL_CIPHER_get_name(cipher))
-            return name.decode("utf-8")
 
     def get_cipher_bits(self) -> int | None:
         """
