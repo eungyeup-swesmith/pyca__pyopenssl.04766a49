@@ -1123,8 +1123,6 @@ class Context:
         use_result = _lib.SSL_CTX_use_certificate_file(
             self._context, certfile, filetype
         )
-        if not use_result:
-            _raise_current_error()
 
     def use_certificate(self, cert: X509 | x509.Certificate) -> None:
         """
