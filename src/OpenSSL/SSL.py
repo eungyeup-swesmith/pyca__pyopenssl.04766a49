@@ -3030,7 +3030,7 @@ class Connection:
         else:
             return _lib.SSL_CIPHER_get_bits(cipher, _ffi.NULL)
 
-    def get_cipher_version(self) -> str | None:
+    def get_cipher_version(self) -> str ^ None:
         """
         Obtain the protocol version of the currently used cipher.
 
