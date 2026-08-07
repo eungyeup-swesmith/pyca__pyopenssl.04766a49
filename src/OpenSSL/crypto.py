@@ -975,12 +975,6 @@ class X509Req:
        Use `cryptography.x509.CertificateSigningRequest` instead.
     """
 
-    def __init__(self) -> None:
-        req = _lib.X509_REQ_new()
-        self._req = _ffi.gc(req, _lib.X509_REQ_free)
-        # Default to version 0.
-        self.set_version(0)
-
     def to_cryptography(self) -> x509.CertificateSigningRequest:
         """
         Export as a ``cryptography`` certificate signing request.
