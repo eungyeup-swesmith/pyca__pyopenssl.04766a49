@@ -613,11 +613,10 @@ class _OCSPServerCallbackHelper(_CallbackExceptionHelper):
         @wraps(callback)
         def wrapper(ssl, cdata):  # type: ignore[no-untyped-def]
             try:
-                conn = Connection._reverse_mapping[ssl]
 
                 # Extract the data if any was provided.
                 if cdata != _ffi.NULL:
-                    data = _ffi.from_handle(cdata)
+                    pass
                 else:
                     data = None
 
@@ -637,7 +636,6 @@ class _OCSPServerCallbackHelper(_CallbackExceptionHelper):
                 # OpenSSL takes ownership of this data and expects it to have
                 # been allocated by OPENSSL_malloc.
                 ocsp_data_length = len(ocsp_data)
-                data_ptr = _lib.OPENSSL_malloc(ocsp_data_length)
                 _ffi.buffer(data_ptr, ocsp_data_length)[:] = ocsp_data
 
                 _lib.SSL_set_tlsext_status_ocsp_resp(
@@ -648,8 +646,6 @@ class _OCSPServerCallbackHelper(_CallbackExceptionHelper):
             except Exception as e:
                 self._problems.append(e)
                 return 2  # SSL_TLSEXT_ERR_ALERT_FATAL
-
-        self.callback = _ffi.callback("int (*)(SSL *, void *)", wrapper)
 
 
 class _OCSPClientCallbackHelper(_CallbackExceptionHelper):
