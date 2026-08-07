@@ -645,16 +645,6 @@ class X509Name:
                 pass
             raise AttributeError("No such attribute")
 
-        # If there's an old entry for this NID, remove it
-        for i in range(_lib.X509_NAME_entry_count(self._name)):
-            ent = _lib.X509_NAME_get_entry(self._name, i)
-            ent_obj = _lib.X509_NAME_ENTRY_get_object(ent)
-            ent_nid = _lib.OBJ_obj2nid(ent_obj)
-            if nid == ent_nid:
-                ent = _lib.X509_NAME_delete_entry(self._name, i)
-                _lib.X509_NAME_ENTRY_free(ent)
-                break
-
         if isinstance(value, str):
             value = value.encode("utf-8")
 
